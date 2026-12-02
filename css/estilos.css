@@ -13,21 +13,30 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:
 .hud{position:fixed;z-index:10;top:max(12px,env(safe-area-inset-top));left:12px;display:flex;gap:8px}
 .hud .btn{min-width:0;padding:8px 14px}
 
-/* Tarjeta de información.
-   La posición (left/top) la calcula js/app.js según donde se tocó.
-   Se anulan bottom/right/margin/transform para que ninguna regla la deje fija abajo al centro. */
+/* Tarjeta de información anclada al punto 3D.
+   Siempre vive en left:0/top:0 y js/app.js la mueve con transform en cada frame
+   (su borde inferior-centro queda sobre el botón). No pongas bottom/margin/transform aquí. */
 .card{
   position:fixed;z-index:15;
-  left:12px;top:12px;            /* valores iniciales; JS los sobrescribe en línea */
-  right:auto;bottom:auto;
-  margin:0;transform:none;
+  left:0;top:0;right:auto;bottom:auto;margin:0;
+  transform:translate3d(-9999px,-9999px,0);   /* valor inicial; JS lo sobrescribe */
+  will-change:transform;
   width:min(340px,calc(100vw - 24px));max-width:520px;
   padding:16px;border-radius:18px;
   background:rgba(0,0,0,.7);
   -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
   border:1px solid rgba(255,255,255,.15)
 }
+/* Flechita que apunta al botón */
+.card::after{
+  content:"";position:absolute;left:50%;bottom:-8px;width:14px;height:14px;
+  background:rgba(0,0,0,.7);border-right:1px solid rgba(255,255,255,.15);border-bottom:1px solid rgba(255,255,255,.15);
+  transform:translateX(-50%) rotate(45deg)
+}
 .card p{margin:0 0 12px;line-height:1.45}
 .card .btn{min-width:0;padding:8px 16px}
+
+/* Botón detrás de la cámara o fuera de pantalla: la tarjeta se oculta pero sigue vinculada */
+.card.fuera{visibility:hidden;pointer-events:none}
 
 .oculto{display:none!important}

@@ -9,8 +9,8 @@
 <meta http-equiv="Expires" content="0">
 <title>Chiritrip 360 · Experiencia inmersiva</title>
 <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
-<!-- Cada vez que cambies estilos o JS, sube el número de ?v= (v=3 → v=4) para forzar la descarga -->
-<link rel="stylesheet" href="css/estilos.css?v=3">
+<!-- Cada vez que cambies estilos o JS, sube el número de ?v= (v=4 → v=5) para forzar la descarga -->
+<link rel="stylesheet" href="css/estilos.css?v=5">
 </head>
 <body>
 <!-- Pantalla de inicio con instrucciones + navegación principal -->
@@ -19,52 +19,59 @@
   <p id="lugar"></p>
   <ol>
     <li>Pulsa <b>Iniciar recorrido</b> y gira el celular (o arrastra) para mirar en 360°.</li>
-    <li>Toca los puntos brillantes: abren el modelo 3D o información sobre el lugar.</li>
+    <li>Toca los puntos brillantes: muestran información o abren/cierran el modelo 3D.</li>
     <li>Usa <b>Inicio</b> (arriba) para volver a este menú.</li>
   </ol>
   <button id="iniciar" class="btn main">Iniciar recorrido</button>
   <button id="ver-modelo" class="btn">Ver modelo 3D</button>
-  <a class="btn" href="ar.html">Abrir realidad aumentada</a>
 </section>
 
-<div id="hud" class="hud oculto"><button id="btn-inicio" class="btn">⌂ Inicio</button></div>
+<div id="hud" class="hud oculto">
+  <button id="btn-inicio" class="btn">⌂ Inicio</button>
+  <!-- Solo aparece mientras el modelo 3D está visible -->
+  <button id="btn-modelo" class="btn oculto">✕ Ocultar modelo</button>
+</div>
 
-<!-- Tarjeta de información: el texto y la posición los pone js/app.js -->
+<!-- Tarjeta de información: texto y posición los controla js/app.js (queda anclada a la posición 3D del botón) -->
 <div id="info" class="card oculto"><p id="info-txt"></p><button id="info-x" class="btn">Cerrar</button></div>
 
-<a-scene cursor="rayOrigin: mouse" raycaster="objects: .hot" vr-mode-ui="enabled: false" loading-screen="dotsColor: #22d3ee; backgroundColor: #050607">
+<!-- tarjeta-ancla: componente (js/app.js) que proyecta la posición 3D del botón a la pantalla en cada frame -->
+<a-scene tarjeta-ancla cursor="rayOrigin: mouse" raycaster="objects: .hot" vr-mode-ui="enabled: false" loading-screen="dotsColor: #22d3ee; backgroundColor: #050607">
   <a-assets><img id="pano" src="assets/panorama.jpg" crossorigin="anonymous"></a-assets>
 
   <a-sky id="cielo" src="#pano"></a-sky>
 
-  <!-- Hotspots de navegación (vista "tour") -->
+  <!-- Hotspots. Siempre visibles durante el recorrido. "pulso" late según el reloj de la escena (nunca se pausa ni se reinicia) -->
   <a-entity id="hotspots" visible="false">
-    <a-entity billboard position="8 -18.5 10">
-      <a-sphere class="hot" data-go="modelo" radius="0.4" color="#22d3ee" animation="property: scale; to: 1.25 1.25 1.25; dir: alternate; loop: true; dur: 900"></a-sphere>
-      <a-text value="Modelo 3D" align="center" position="0 0.8 0" width="6"></a-text>
+    <!-- Este punto muestra el modelo 3D y desaparece mientras el modelo está visible -->
+    <a-entity id="hs-modelo" billboard position="8 -18.5 10" scale="2 2 2">
+      <a-sphere id="btn-modelo3d" class="hot" data-go="modelo" radius="0.4" color="#22d3ee" pulso="dur: 900; max: 1.25"></a-sphere>
+      <a-text value="Bandera" align="center" color="#fff" position="0 0.8 0" width="10"></a-text>
     </a-entity>
 
     <!-- data-info debe coincidir con una clave de CONFIG.textosLugar en js/app.js -->
-    <a-entity billboard position="100 -250.2 350" scale="60 60 60">
-      <a-sphere class="hot" data-go="info" data-info="cascada"  radius="0.4" color="#a3e635" animation="property: scale; to: 1.25 1.25 1.25; dir: alternate; loop: true; dur: 900"></a-sphere>
-      <a-text value="Circuito de cascadas" align="center" position="0 0.8 0" width="6"></a-text>
+    <a-entity billboard position="180 -250.2 350" scale="40 40 40">
+      <a-sphere class="hot" data-go="info" data-info="cascada" radius="0.4" color="#a3e635" pulso="dur: 900; max: 1.25"></a-sphere>
+      <a-text value="Circuito" color="#ffff" align="center" position="0 0.8 0" width="14"></a-text>
     </a-entity>
 
     <a-entity billboard position="-50 52.2 10" scale="6 6 6">
-      <a-sphere class="hot" data-go="info" data-info="rio" radius="0.4" color="#fbbf24" animation="property: scale; to: 1.25 1.25 1.25; dir: alternate; loop: true; dur: 900"></a-sphere>
-      <a-text value="Cascada" align="center" position="0 0.8 0" width="6"></a-text>
+      <a-sphere class="hot" data-go="info" data-info="rio" radius="0.4" color="#fbbf24" pulso="dur: 900; max: 1.25"></a-sphere>
+      <a-text value="Cascada" align="center" color="#000000" position="0 0.8 0" width="10"></a-text>
     </a-entity>
   </a-entity>
 
-  <!-- Modelo 3D (vista "modelo"). Cambia assets/modelo.glb por el de Blender y ajusta scale/position -->
-  <a-entity id="modelo" visible="true" position="8 -18.5 10" animation="property: rotation; to: 0 360 0; loop: true; dur: 12000; easing: linear">
-    <a-entity gltf-model="url(assets/modelo.glb)" scale="4 4 4" rotation="0 0 0"></a-entity>
+  <!-- Modelo 3D. Empieza oculto; el punto "Bandera" lo muestra/oculta.
+       "gira" lo rota según el reloj de la escena (dur = ms por vuelta), así sigue girando aunque no lo mires -->
+  <a-entity id="modelo" visible="false" position="8 -18.5 10" gira="dur: 12000">
+    <!-- data-go="cerrar-modelo": tocar el modelo lo oculta (la clase "hot" se le agrega solo mientras está visible) -->
+    <a-entity id="modelo-gltf" data-go="cerrar-modelo" gltf-model="url(assets/modelo.glb)" scale="4 4 4" rotation="0 0 0"></a-entity>
   </a-entity>
 
   <a-light type="ambient" intensity="1.1"></a-light>
   <a-light type="directional" position="1 3 2" intensity="1.2"></a-light>
   <a-camera look-controls="touchEnabled: true" wasd-controls="enabled: false"></a-camera>
 </a-scene>
-<script src="js/app.js?v=3"></script>
+<script src="js/app.js?v=5"></script>
 </body>
 </html>
